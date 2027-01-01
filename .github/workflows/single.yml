@@ -45,7 +45,7 @@ jobs:
       - uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
         id: diff
         with:
-          plan: infra/tfplan
+          plan: ${{ github.workspace }}/infra/tfplan
           working-directory: infra
           label: production
           # Fail the check when anything would be destroyed or replaced. Make
