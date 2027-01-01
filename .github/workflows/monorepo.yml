@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
 
       - id: discover
-        uses: Vydno/tf-diff-viz/discover@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/discover@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
 
   plan:
     name: plan ${{ matrix.name }}
@@ -85,9 +85,9 @@ jobs:
         working-directory: ${{ matrix.dir }}
 
       - id: report
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/${{ matrix.dir }}/tfplan
+          plan: ${{ matrix.dir }}/tfplan
           working-directory: ${{ matrix.dir }}
           label: ${{ matrix.name }}
           slug: ${{ matrix.slug }}
@@ -141,11 +141,11 @@ jobs:
           path: tf-diff-viz-reports
           pattern: tf-diff-viz-*
 
-      - uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: tf-diff-viz-reports
           # The workspaces that were picked. One that never reports is called out.
-          expected-workspaces: ${{ join(fromJSON(needs.discover.outputs.selected), ',') }}
+          expected-workspaces: ${{ needs.discover.outputs.selected }}
           workspace-url: https://plans.example.com/runs/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}/${{ github.run_id }}-${{ github.run_attempt }}/{slug}/index.html
           # With the History Worker, link to its pages instead. Those links also
           # survive "Re-run failed jobs"; the ones above need a full re-run.
