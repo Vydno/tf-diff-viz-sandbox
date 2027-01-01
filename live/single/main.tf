@@ -8,5 +8,5 @@ resource "terraform_data" "bucket" {
 }
 
 resource "null_resource" "cron" {
-  triggers = { schedule = "hourly" }
+  triggers = { schedule = "daily" }
 }

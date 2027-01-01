@@ -5,7 +5,7 @@ resource "null_resource" "web" {
 }
 
 resource "terraform_data" "database" {
-  input = { size = "medium", backups = "7 days" }
+  input = { size = "medium", backups = "14 days" }
 }
 
 resource "null_resource" "legacy" {
