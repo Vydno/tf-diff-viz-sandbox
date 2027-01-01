@@ -111,6 +111,8 @@ jobs:
       - uses: Vydno/tf-diff-viz/aggregate@606335b9debf162ed163f48bdea3c1cadcacdf81
         with:
           reports-dir: ${{ steps.report.outputs.out-dir }}
+          # Sandbox only: r2-matrix.yml comments on the same pull request.
+          marker: tf-diff-viz-single
           # With the History Worker, link to its pages instead, here and in
           # report-url above.
           workspace-url: ${{ vars.PLANS_URL }}/view/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}/${{ github.run_id }}-${{ github.run_attempt }}/{slug}
