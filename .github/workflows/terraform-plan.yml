@@ -36,7 +36,7 @@ jobs:
 
       - uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
         with:
-          plan: fork-infra/tfplan
+          plan: ${{ github.workspace }}/fork-infra/tfplan
           working-directory: fork-infra
           label: production
           # No token to use, so keep the privileged side switched off here.
