@@ -42,10 +42,10 @@ jobs:
 
       # tf-diff-viz reads the binary plan directly and calls
       # `terraform show -json` for you, so no extra conversion step is needed.
-      - uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         id: diff
         with:
-          plan: ${{ github.workspace }}/infra/tfplan
+          plan: infra/tfplan
           working-directory: infra
           label: production
           # Fail the check when anything would be destroyed or replaced. Make
@@ -55,7 +55,7 @@ jobs:
           # before the report reaches the comment.
           fail-step: false
 
-      - uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: ${{ steps.diff.outputs.out-dir }}
 
