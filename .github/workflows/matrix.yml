@@ -86,6 +86,12 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           find "$RUNNER_TEMP/_runner_file_commands" -name 'step_summary_*' -size +0 -exec wc -c {} + || true
+          mkdir -p "$RUNNER_TEMP/summaries"; cp "$RUNNER_TEMP"/_runner_file_commands/step_summary_*-scrubbed "$RUNNER_TEMP/summaries/" || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: job-summary-${{ matrix.slug }}
+          path: ${{ runner.temp }}/summaries
 
       - uses: actions/upload-artifact@v7
         with:
@@ -131,3 +137,9 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           find "$RUNNER_TEMP/_runner_file_commands" -name 'step_summary_*' -size +0 -exec wc -c {} + || true
+          mkdir -p "$RUNNER_TEMP/summaries"; cp "$RUNNER_TEMP"/_runner_file_commands/step_summary_*-scrubbed "$RUNNER_TEMP/summaries/" || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: job-summary-comment
+          path: ${{ runner.temp }}/summaries
