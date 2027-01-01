@@ -1,0 +1,43 @@
+# A workspace at the repository root: docs/configuration.md says it needs a `name`.
+name: root
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    name: ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { case: "no name, dir .", entry: "dir: .", want: failure }
+          - { case: "no name, dir ./", entry: "dir: ./", want: failure }
+          - { case: "no name, dir /", entry: "dir: /", want: failure }
+          - { case: "named, dir .", entry: "{ name: root, dir: . }", want: success }
+    steps:
+      - uses: actions/checkout@v7
+      - name: write the config
+        env:
+          ENTRY: ${{ matrix.entry }}
+        run: |
+          printf 'workspaces:\n  - %s\n' "$ENTRY" > root-test.yml
+          cat root-test.yml
+      - id: discover
+        continue-on-error: true
+        uses: Vydno/tf-diff-viz/discover@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
+        with:
+          config: root-test.yml
+          mode: all
+      - name: expect the documented result
+        env:
+          GOT: ${{ steps.discover.outcome }}
+          WANT: ${{ matrix.want }}
+          MATRIX: ${{ steps.discover.outputs.matrix }}
+        run: |
+          echo "got=$GOT want=$WANT matrix=$MATRIX"
+          [[ "$GOT" == "$WANT" ]]

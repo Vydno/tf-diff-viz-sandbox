@@ -41,18 +41,18 @@ jobs:
 
       - id: report
         continue-on-error: true
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/${{ matrix.plan }}/tfplan
+          plan: options/${{ matrix.plan }}/tfplan
           working-directory: options/${{ matrix.plan }}
           label: ${{ matrix.plan }}
           check-name: report fail-on=${{ matrix.fail_on }} (${{ matrix.plan }})
           fail-on: ${{ matrix.fail_on }}
       - id: nostep
         continue-on-error: true
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/${{ matrix.plan }}/tfplan
+          plan: options/${{ matrix.plan }}/tfplan
           working-directory: options/${{ matrix.plan }}
           label: ${{ matrix.plan }}
           check-name: report fail-on=${{ matrix.fail_on }} fail-step=false (${{ matrix.plan }})
@@ -61,7 +61,7 @@ jobs:
           job-summary: false
       - id: aggregate
         continue-on-error: true
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: tf-diff-viz-report
           comment: none
@@ -104,9 +104,9 @@ jobs:
         working-directory: options/destroy
 
       - id: report
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: Prod / eu-west-1
           check-name: site-dir (${{ matrix.os }})
@@ -126,7 +126,7 @@ jobs:
         with:
           name: site-${{ matrix.os }}
           path: ${{ runner.temp }}/bucket
-      - uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: tf-diff-viz-report
           marker: site-${{ matrix.os }}
@@ -136,9 +136,9 @@ jobs:
 
       - id: again
         continue-on-error: true
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: Prod / eu-west-1
           check: false
@@ -146,9 +146,9 @@ jobs:
           site-dir: ${{ runner.temp }}/bucket
       - id: sameslug
         continue-on-error: true
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: prod_EU west 1
           check: false
@@ -156,9 +156,9 @@ jobs:
           site-dir: ${{ runner.temp }}/bucket
       - id: badpr
         continue-on-error: true
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: bad
           pr-number: "1.5"
@@ -168,9 +168,9 @@ jobs:
       - run: echo hello > "$RUNNER_TEMP/bucket/foreign.txt"
       - id: foreign
         continue-on-error: true
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: Prod / eu-west-1
           check: false
@@ -181,9 +181,9 @@ jobs:
       - id: link
         if: runner.os != 'Windows'
         continue-on-error: true
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: Prod / eu-west-1
           check: false
@@ -206,24 +206,24 @@ jobs:
           terraform_wrapper: false
       - run: terraform init -input=false && terraform plan -input=false -lock=false -out=tfplan
         working-directory: options/destroy
-      - uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: Prod_EU
           out-dir: reports/a
           check: false
           job-summary: false
-      - uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: prod-eu
           out-dir: reports/b
           check: false
           job-summary: false
       - name: workspace-url path
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: none
@@ -232,7 +232,7 @@ jobs:
           base-url: https://base.example.com/all
           workspace-url: "https://plans.example.com/p/{slug}/index.html"
       - name: workspace-url query
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: none
@@ -241,7 +241,7 @@ jobs:
           base-url: https://base.example.com/all
           workspace-url: "https://plans.example.com/?ws={slug}"
       - name: workspace-url noslug
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: none
@@ -250,7 +250,7 @@ jobs:
           base-url: https://base.example.com/all
           workspace-url: "https://plans.example.com/all"
       - name: workspace-url host
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: none
@@ -259,7 +259,7 @@ jobs:
           base-url: https://base.example.com/all
           workspace-url: "https://{slug}.example.com/"
       - name: workspace-url creds
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: none
@@ -268,7 +268,7 @@ jobs:
           base-url: https://base.example.com/all
           workspace-url: "https://user:pw@plans.example.com/{slug}"
       - name: workspace-url scheme
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: none
@@ -277,7 +277,7 @@ jobs:
           base-url: https://base.example.com/all
           workspace-url: "ftp://plans.example.com/{slug}"
       - name: workspace-url unset
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: none
@@ -292,7 +292,7 @@ jobs:
               --jq '.check_runs[0].output.summary' | grep -oE '(https?|ftp)://[^ )">]*' | sort | uniq -c || echo "no links"
           done
       - id: m1
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: upsert
@@ -301,7 +301,7 @@ jobs:
           job-summary: false
           check: false
       - id: m2
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: upsert
@@ -310,7 +310,7 @@ jobs:
           job-summary: false
           check: false
       - id: m3
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: recreate
@@ -319,7 +319,7 @@ jobs:
           job-summary: false
           check: false
       - id: m4
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: new
@@ -328,7 +328,7 @@ jobs:
           job-summary: false
           check: false
       - id: m5
-        uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: reports
           comment: none
@@ -359,17 +359,17 @@ jobs:
       - run: terraform init -input=false && terraform plan -input=false -lock=false -out=tfplan
         working-directory: options/destroy
       - id: nopr
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: manual
           site-dir: ${{ runner.temp }}/bucket
       - id: nosha
         continue-on-error: true
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/options/destroy/tfplan
+          plan: options/destroy/tfplan
           working-directory: options/destroy
           label: manual
           pr-number: 1
