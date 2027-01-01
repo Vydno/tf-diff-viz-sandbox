@@ -53,6 +53,19 @@ def mixed(directory):
     ])
 
 
+# Uploaded to the live staging bucket by the r2-*.yml workflows.
+write("live/single", [
+    null("web", {None: {"image": "app:1.4.0"}}),
+    data("bucket", {None: {"name": "app-assets", "versioning": "off"}}),
+    null("cron", {None: {"schedule": "hourly"}}),
+])
+for env, size in (("staging", "small"), ("production", "medium")):
+    write(f"live/matrix/{env}", [
+        null("web", {"a": {"image": "app:1.4.0"}, "b": {"image": "app:1.4.0"}}),
+        data("database", {None: {"size": size, "backups": "7 days"}}),
+        null("legacy", {None: {"why": "old load balancer"}}),
+    ])
+
 mixed("infra")
 mixed("fork-infra")
 mixed("envs/staging")

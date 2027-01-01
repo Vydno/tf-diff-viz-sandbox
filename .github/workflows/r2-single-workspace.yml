@@ -1,0 +1,119 @@
+# From examples/workflows/r2-single-workspace.yml: without the AWS login, with the History
+# Worker's links, `environment: live-staging` and a step that lists the keys.
+# One terraform root, with the report published to R2 behind Cloudflare Access.
+#
+# Copy to .github/workflows/terraform-plan.yml. The storage is one of the
+# templates in examples/hosting/, applied first; its README says which GitHub
+# variables and secrets to set.
+name: r2-single-workspace
+
+on:
+  pull_request:
+    paths:
+      - "live/single/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-single-workspace-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    # Skips a pull request from a fork. By default it gets no secrets and no OIDC
+    # token, so the steps below could only fail. This line saves the run; it does
+    # not stop a fork, whose pull request can change this file too. For that, keep
+    # both "Send ... to workflows from pull requests" settings off: see
+    # examples/workflows/README.md in tf-diff-viz.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # The bucket's keys and the three variables are in this environment.
+    environment: live-staging
+    permissions:
+      contents: read
+      pull-requests: write # post the comment
+      checks: write # publish the check runs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false # required: the wrapper rewrites stdout
+
+      - run: terraform init -input=false
+        working-directory: live/single
+      - run: terraform plan -input=false -lock=false -out=tfplan
+        working-directory: live/single
+
+      - id: report
+        uses: Vydno/tf-diff-viz@606335b9debf162ed163f48bdea3c1cadcacdf81
+        with:
+          plan: live/single/tfplan
+          working-directory: live/single
+          label: single
+          slug: single # the last directory of the links below
+          # Not in the checkout: everything in this directory is published.
+          site-dir: ${{ runner.temp }}/tf-diff-viz-bucket
+          # The History Worker's page instead. This is a plain URL, not a template
+          # like workspace-url below, so it ends in the slug itself.
+          report-url: ${{ vars.PLANS_URL }}/view/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}/${{ github.run_id }}-${{ github.run_attempt }}/single
+          # WARNING: the next line puts secrets in the published page. Turn it
+          # on only after the Access policy is in place, you have checked that
+          # it refuses a stranger, and everyone it lets in may see the secrets.
+          # Read docs/security.md first.
+          # OPTION show-sensitive: uncomment the next line
+          # show-sensitive: true
+
+      # The bucket's keys come after terraform, so the plan never runs with
+      # them. The AWS role's session token is still in the environment and would
+      # be sent along with them, so it is blanked here.
+      #
+      # Keep this step right after the report: the action has checked what is in
+      # the directory, and cannot see what is added later.
+      #
+      # `cp`, not `sync`: every attempt has keys of its own, so there is nothing
+      # to compare, and sync would first list the whole bucket. `no-store` keeps
+      # the pages out of Cloudflare's cache and the browser's.
+      - name: Publish to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ""
+          AWS_REGION: auto
+          AWS_DEFAULT_REGION: auto
+          ENDPOINT: https://${{ vars.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_BUCKET }}
+          SITE_DIR: ${{ steps.report.outputs.site-dir }}
+        run: |
+          aws s3 cp "$SITE_DIR" "s3://$BUCKET/" --recursive \
+            --no-follow-symlinks --cache-control "private, no-store" \
+            --endpoint-url "$ENDPOINT" --only-show-errors
+
+      # Sandbox only: key names, never contents, so the log shows what arrived.
+      - name: List what this run put in the bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ""
+          AWS_REGION: auto
+          AWS_DEFAULT_REGION: auto
+          ENDPOINT: https://${{ vars.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_BUCKET }}
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+          SLUG: single
+        run: |
+          aws s3api list-objects-v2 --bucket "$BUCKET" --endpoint-url "$ENDPOINT" \
+            --query 'Contents[].[Key]' --output text | grep -F -- "$RUN" | grep -F -- "/$SLUG/"
+
+      - uses: Vydno/tf-diff-viz/aggregate@606335b9debf162ed163f48bdea3c1cadcacdf81
+        with:
+          reports-dir: ${{ steps.report.outputs.out-dir }}
+          # With the History Worker, link to its pages instead, here and in
+          # report-url above.
+          workspace-url: ${{ vars.PLANS_URL }}/view/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}/${{ github.run_id }}-${{ github.run_attempt }}/{slug}
+          # To fail the check on a destroy, set `fail-on: destroy` here, after
+          # the upload, so the page is published either way. It blocks the merge
+          # only if the repository requires this check.

@@ -1,5 +1,5 @@
-# examples/workflows/r2-matrix.yml, unchanged but for the trigger and the name.
-# Before use: set the roles or drop the AWS login, and point the matrix at real directories.
+# From examples/workflows/r2-matrix.yml: without the AWS login, with the History
+# Worker's links, `environment: live-staging` and a step that lists the keys.
 # A fixed list of workspaces planned in parallel, each published to R2 behind
 # Cloudflare Access, with one pull request comment that links to every page.
 # Every workspace is planned on every pull request; to plan only the ones a pull
@@ -8,18 +8,17 @@
 # Copy to .github/workflows/terraform-plan.yml. The storage is one of the
 # templates in examples/hosting/, applied first; its README says which GitHub
 # variables and secrets to set.
-name: r2-matrix (prepared, off)
+name: r2-matrix
 
 on:
-  # Off on purpose: needs the R2 secrets and variables. To turn it on, replace
-  # the next line by `pull_request:`.
-  workflow_dispatch:
+  pull_request:
+    paths: ["live/matrix/**"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: tf-plan-${{ github.event.pull_request.number }}
+  group: r2-matrix-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -32,10 +31,11 @@ jobs:
     # examples/workflows/README.md in tf-diff-viz.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    # The bucket's keys and the three variables are in this environment.
+    environment: live-staging
     permissions:
       contents: read
       checks: write # publish the workspace's check run
-      id-token: write # assume the AWS role via OIDC
     strategy:
       fail-fast: false # one broken workspace must not hide the others
       matrix:
@@ -44,25 +44,14 @@ jobs:
           # workspace its own, in lowercase letters, digits and dashes.
           - name: staging
             slug: staging
-            dir: envs/staging
-            aws_role: arn:aws:iam::111111111111:role/terraform-plan
-            aws_region: eu-west-1
+            dir: live/matrix/staging
           - name: production
             slug: production
-            dir: envs/production
-            aws_role: arn:aws:iam::222222222222:role/terraform-plan
-            aws_region: eu-west-1
+            dir: live/matrix/production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      # Whatever credentials your own roots need to plan. `aws_role` and
-      # `aws_region` are plain matrix keys: rename or drop them.
-      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
-        with:
-          role-to-assume: ${{ matrix.aws_role }}
-          aws-region: ${{ matrix.aws_region }}
 
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
@@ -74,7 +63,7 @@ jobs:
         working-directory: ${{ matrix.dir }}
 
       - id: report
-        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
+        uses: Vydno/tf-diff-viz@606335b9debf162ed163f48bdea3c1cadcacdf81
         with:
           plan: ${{ matrix.dir }}/tfplan
           working-directory: ${{ matrix.dir }}
@@ -114,6 +103,22 @@ jobs:
             --no-follow-symlinks --cache-control "private, no-store" \
             --endpoint-url "$ENDPOINT" --only-show-errors
 
+      # Sandbox only: key names, never contents, so the log shows what arrived.
+      - name: List what this run put in the bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ""
+          AWS_REGION: auto
+          AWS_DEFAULT_REGION: auto
+          ENDPOINT: https://${{ vars.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_BUCKET }}
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+          SLUG: ${{ matrix.slug }}
+        run: |
+          aws s3api list-objects-v2 --bucket "$BUCKET" --endpoint-url "$ENDPOINT" \
+            --query 'Contents[].[Key]' --output text | grep -F -- "$RUN" | grep -F -- "/$SLUG/"
+
       # The masked model only, for the comment. Never upload out-dir or site-dir
       # as an artifact: everyone who can read the repository could open them.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -129,6 +134,7 @@ jobs:
     # Also after a failed plan, so the comment says which workspace is missing.
     if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
+    environment: live-staging # for PLANS_URL
     permissions:
       contents: read
       pull-requests: write # post the comment
@@ -139,15 +145,14 @@ jobs:
           path: tf-diff-viz-reports
           pattern: tf-diff-viz-*
 
-      - uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
+      - uses: Vydno/tf-diff-viz/aggregate@606335b9debf162ed163f48bdea3c1cadcacdf81
         with:
           reports-dir: tf-diff-viz-reports
           # The names in the matrix above. One that never reports is called out.
           expected-workspaces: staging, production
-          workspace-url: ${{ vars.PLANS_URL }}/runs/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}/${{ github.run_id }}-${{ github.run_attempt }}/{slug}/index.html
           # With the History Worker, link to its pages instead. Those links also
           # survive "Re-run failed jobs"; the ones above need a full re-run.
-          # OPTION history-worker: uncomment the next line and delete `workspace-url` above
-          # workspace-url: ${{ vars.PLANS_URL }}/view/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}/${{ github.run_id }}-${{ github.run_attempt }}/{slug}
-          # To block the merge on a destroy, set `fail-on: destroy` here, after
-          # the upload, so the pages are published either way.
+          workspace-url: ${{ vars.PLANS_URL }}/view/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}/${{ github.run_id }}-${{ github.run_attempt }}/{slug}
+          # To fail the check on a destroy, set `fail-on: destroy` here, after
+          # the upload, so the pages are published either way. It blocks the merge
+          # only if the repository requires this check.
