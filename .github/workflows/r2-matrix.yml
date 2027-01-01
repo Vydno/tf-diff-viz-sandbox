@@ -74,7 +74,7 @@ jobs:
         working-directory: ${{ matrix.dir }}
 
       - id: report
-        uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           plan: ${{ matrix.dir }}/tfplan
           working-directory: ${{ matrix.dir }}
@@ -139,7 +139,7 @@ jobs:
           path: tf-diff-viz-reports
           pattern: tf-diff-viz-*
 
-      - uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: tf-diff-viz-reports
           # The names in the matrix above. One that never reports is called out.

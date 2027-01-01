@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: discover
-        uses: Vydno/tf-diff-viz/discover@2dd255598db687ac90ccb95f48f428ba89deee94
+        uses: Vydno/tf-diff-viz/discover@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         # Reads .tf-diff-viz.yml. Use `mode: all` to always plan everything.
 
   plan:
@@ -63,9 +63,9 @@ jobs:
       - run: terraform plan -input=false -lock=false -out=tfplan
         working-directory: ${{ matrix.dir }}
 
-      - uses: Vydno/tf-diff-viz@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
-          plan: ${{ github.workspace }}/${{ matrix.dir }}/tfplan
+          plan: ${{ matrix.dir }}/tfplan
           working-directory: ${{ matrix.dir }}
           label: ${{ matrix.name }}
           slug: ${{ matrix.slug }}
@@ -116,12 +116,12 @@ jobs:
           path: tf-diff-viz-reports
           pattern: tf-diff-viz-*
 
-      - uses: Vydno/tf-diff-viz/aggregate@2dd255598db687ac90ccb95f48f428ba89deee94
+      - uses: Vydno/tf-diff-viz/aggregate@c0d6216d70d345a0aa2efbfa3162c9ba7c150a2b
         with:
           reports-dir: tf-diff-viz-reports
           # Names that were selected but never reported are called out in the
           # comment, so a red matrix leg cannot disappear silently.
-          expected-workspaces: ${{ join(fromJSON(needs.discover.outputs.selected), ',') }}
+          expected-workspaces: ${{ needs.discover.outputs.selected }}
 
       - uses: actions/upload-artifact@v7
         with:
